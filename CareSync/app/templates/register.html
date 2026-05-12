@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Register – CareSync+{% endblock %}
+{% block content %}
+<style>
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 16px;
+  background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(6,182,212,.18) 0%,transparent 70%)}
+.auth-box{width:100%;max-width:500px;background:var(--surface);
+  border:1px solid var(--border);border-radius:20px;padding:36px}
+.auth-logo{font-family:var(--serif);font-size:26px;color:var(--accent2);text-align:center;margin-bottom:4px}
+.auth-logo span{color:var(--accent)}
+.auth-tag{text-align:center;color:var(--muted2);font-size:13px;margin-bottom:24px}
+.role-toggle{display:flex;gap:10px;margin-bottom:20px}
+.role-btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);
+  background:transparent;color:var(--muted2);font-family:var(--sans);
+  font-size:13.5px;font-weight:600;cursor:pointer;transition:all .2s;text-align:center}
+.role-btn.active{border-color:var(--accent);background:rgba(59,130,246,.12);color:var(--text)}
+.auth-footer{text-align:center;margin-top:18px;font-size:13.5px;color:var(--muted2)}
+#doctor-fields{display:none}
+</style>
+<div class="auth-wrap">
+  <div class="auth-box">
+    <div class="auth-logo">Care<span>Sync</span>+</div>
+    <div class="auth-tag">Create your account</div>
+    <div class="role-toggle">
+      <div class="role-btn active" id="btn-patient" onclick="setRole('patient')">🧑 Patient</div>
+      <div class="role-btn" id="btn-doctor" onclick="setRole('doctor')">👨‍⚕️ Doctor</div>
+    </div>
+    <form method="POST">
+      <input type="hidden" name="role" id="role-input" value="patient">
+      <div class="grid-2">
+        <div class="form-group"><label>Full Name *</label>
+          <input type="text" name="name" placeholder="Arjun Sharma" required></div>
+        <div class="form-group"><label>Phone</label>
+          <input type="tel" name="phone" placeholder="+91 98765 43210"></div>
+      </div>
+      <div class="form-group"><label>Email Address *</label>
+        <input type="email" name="email" placeholder="you@example.com" required></div>
+      <div class="form-group"><label>Password *</label>
+        <input type="password" name="password" placeholder="Minimum 6 characters" required></div>
+      <div id="doctor-fields">
+        <div class="form-group"><label>Specialization</label>
+          <input type="text" name="specialization" placeholder="e.g. Cardiologist"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px;text-align:center" type="submit">
+        Create Account
+      </button>
+    </form>
+    <div class="auth-footer">Already have an account?
+      <a href="{{ url_for('main.login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+<script>
+function setRole(r){
+  document.getElementById('role-input').value=r;
+  document.getElementById('doctor-fields').style.display=r==='doctor'?'block':'none';
+  document.getElementById('btn-patient').className='role-btn'+(r==='patient'?' active':'');
+  document.getElementById('btn-doctor').className='role-btn'+(r==='doctor'?' active':'');
+}
+</script>
+{% endblock %}

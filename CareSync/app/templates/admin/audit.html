@@ -1,0 +1,63 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Audit Log – Admin{% endblock %}
+{% block topbar_title %}Audit Log{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">📋 Audit Log</h1>
+    <p class="page-sub">Complete record of all admin actions. Last 150 entries shown.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Timestamp</th><th>Admin</th><th>Action</th><th>Target</th><th>Detail</th></tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="font-size:12px;color:var(--muted2);white-space:nowrap">
+            {{ log.timestamp.strftime('%b %d, %Y') }}<br>
+            {{ log.timestamp.strftime('%H:%M:%S') }}
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:13px">{{ log.admin.name }}</div>
+            <span class="badge badge-admin">Admin</span>
+          </td>
+          <td>
+            <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600">
+              {% if 'CANCEL' in log.action %}❌
+              {% elif 'ADD' in log.action or 'BOOK' in log.action %}✅
+              {% elif 'EDIT' in log.action %}✏️
+              {% elif 'DEACTIV' in log.action %}🔒
+              {% elif 'ACTIV' in log.action %}🔓
+              {% elif 'RESCHEDUL' in log.action %}🔄
+              {% elif 'PRIORITY' in log.action %}🏷️
+              {% elif 'STATUS' in log.action %}📋
+              {% elif 'MEDICINE' in log.action %}💊
+              {% else %}📝{% endif %}
+              {{ log.action.replace('_',' ').title() }}
+            </span>
+          </td>
+          <td>
+            {% if log.target_type %}
+            <span class="badge" style="background:var(--surface2);color:var(--muted2)">
+              {{ log.target_type.title() }} #{{ log.target_id }}
+            </span>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--muted2);max-width:300px;word-break:break-word">
+            {{ log.detail or '—' }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;padding:48px;color:var(--muted2)">No audit logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

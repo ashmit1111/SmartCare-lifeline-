@@ -1,0 +1,11 @@
+flask>=3.0.0
+flask-sqlalchemy>=3.1.0
+flask-login>=0.6.3
+flask-wtf>=1.2.1
+apscheduler>=3.10.4
+python-dotenv>=1.0.0
+werkzeug>=3.0.0
+requests>=2.31.0
+pymysql>=1.1.0
+twilio>=8.10.0
+win10toast>=0.9

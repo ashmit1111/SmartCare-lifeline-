@@ -1,0 +1,161 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Admin Dashboard – CareSync+{% endblock %}
+{% block topbar_title %}Dashboard Overview{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Good day, {{ current_user.name.split()[0] }} 👋</h1>
+    <p class="page-sub">Here's what's happening in CareSync+ right now.</p>
+  </div>
+  <div style="display:flex;gap:10px">
+    <a href="{{ url_for('admin.add_patient') }}" class="btn btn-primary btn-sm">+ Patient</a>
+    <a href="{{ url_for('admin.add_doctor') }}" class="btn btn-ghost btn-sm">+ Doctor</a>
+  </div>
+</div>
+
+{% if stats.emergency > 0 %}
+<div class="alert-banner">
+  <span style="font-size:22px">🚨</span>
+  <div>
+    <span style="color:#fca5a5;font-weight:700">{{ stats.emergency }} Emergency appointment(s) need attention — </span>
+    <span style="color:var(--muted2);font-size:13px">Verify patient acknowledgement immediately.</span>
+  </div>
+  <a href="{{ url_for('admin.appointments') }}?priority=Emergency" class="btn btn-danger btn-sm" style="margin-left:auto">View Now</a>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="grid-4" style="margin-bottom:22px">
+  <div class="stat-card" style="border-color:rgba(59,130,246,.3)">
+    <div class="stat-icon">🧑</div>
+    <div class="stat-value" style="color:var(--accent)">{{ stats.total_patients }}</div>
+    <div class="stat-label">Total Patients</div>
+    <div style="font-size:11px;color:var(--muted2);margin-top:6px">{{ stats.active_patients }} active</div>
+  </div>
+  <div class="stat-card" style="border-color:rgba(139,92,246,.3)">
+    <div class="stat-icon">👨‍⚕️</div>
+    <div class="stat-value" style="color:var(--purple)">{{ stats.total_doctors }}</div>
+    <div class="stat-label">Doctors</div>
+  </div>
+  <div class="stat-card" style="border-color:rgba(6,182,212,.3)">
+    <div class="stat-icon">📅</div>
+    <div class="stat-value" style="color:var(--accent2)">{{ stats.scheduled }}</div>
+    <div class="stat-label">Scheduled</div>
+  </div>
+  <div class="stat-card" style="border-color:rgba(239,68,68,.3)">
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-value" style="color:var(--danger)">{{ stats.missed }}</div>
+    <div class="stat-label">Missed</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:22px">
+  <!-- Today's appointments -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="card-title" style="margin-bottom:0">Today's Schedule</div>
+      <span style="font-size:12px;color:var(--muted2)">{{ now.strftime('%b %d, %Y') }}</span>
+    </div>
+    {% if todays_appts %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Patient</th><th>Doctor</th><th>Time</th><th>Priority</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in todays_appts %}
+          <tr>
+            <td><strong>{{ a.patient.name }}</strong></td>
+            <td style="color:var(--muted2)">Dr. {{ a.doctor.user.name }}</td>
+            <td>{{ a.datetime.strftime('%I:%M %p') }}</td>
+            <td><span class="badge badge-{{ a.priority[0] }}">{{ a.priority }}</span></td>
+            <td><span class="status-{{ a.status }}">● {{ a.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:32px;color:var(--muted2)">
+      <div style="font-size:36px;margin-bottom:8px">📭</div>
+      <p style="font-size:13px">No appointments today.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent audit -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="card-title" style="margin-bottom:0">Recent Activity</div>
+      <a href="{{ url_for('admin.audit') }}" style="font-size:12px;color:var(--accent)">View all →</a>
+    </div>
+    {% for log in recent_logs %}
+    <div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;
+      border-bottom:1px solid rgba(30,46,68,.5);{% if loop.last %}border-bottom:none{% endif %}">
+      <div style="width:30px;height:30px;border-radius:8px;background:var(--surface2);
+        display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">
+        {% if 'CANCEL' in log.action %}❌
+        {% elif 'ADD' in log.action or 'BOOK' in log.action %}✅
+        {% elif 'EDIT' in log.action %}✏️
+        {% elif 'DEACTIV' in log.action %}🔒
+        {% elif 'ACTIV' in log.action %}🔓
+        {% elif 'RESCHEDUL' in log.action %}🔄
+        {% elif 'MEDICINE' in log.action %}💊
+        {% else %}📋{% endif %}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500">{{ log.action.replace('_',' ').title() }}</div>
+        <div style="font-size:11px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ log.detail }}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:1px">{{ log.admin.name }} · {{ log.timestamp.strftime('%H:%M, %b %d') }}</div>
+      </div>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:24px;color:var(--muted2);font-size:13px">No activity yet.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Bottom row -->
+<div class="grid-3">
+  <div class="card">
+    <div class="card-title">Appointment Status</div>
+    {% set tot = [stats.scheduled+stats.completed+stats.missed+1,1]|max %}
+    {% for label,val,color in [
+      ('Scheduled',stats.scheduled,'var(--accent2)'),
+      ('Completed',stats.completed,'var(--success)'),
+      ('Missed',stats.missed,'var(--danger)')] %}
+    <div style="margin-bottom:13px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">
+        <span style="color:var(--muted2)">{{ label }}</span>
+        <span style="font-weight:700;color:{{ color }}">{{ val }}</span>
+      </div>
+      <div class="progress"><div class="progress-fill" style="width:{{ (val/tot*100)|int }}%;background:{{ color }}"></div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Quick Actions</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <a href="{{ url_for('admin.add_patient') }}" class="btn btn-primary" style="text-align:center">➕ Add Patient</a>
+      <a href="{{ url_for('admin.add_doctor') }}" class="btn btn-ghost" style="text-align:center">➕ Add Doctor</a>
+      <a href="{{ url_for('admin.appointments') }}" class="btn btn-ghost" style="text-align:center">📅 Manage Appointments</a>
+      <a href="{{ url_for('admin.reports') }}" class="btn btn-ghost" style="text-align:center">📊 View Reports</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">System Summary</div>
+    {% for label,val,color in [
+      ('Active Medicines',stats.medicines,'var(--purple)'),
+      ('Active Patients',stats.active_patients,'var(--accent)'),
+      ('Total Doctors',stats.total_doctors,'var(--accent2)'),
+      ('Completed Appts',stats.completed,'var(--success)')] %}
+    <div style="display:flex;justify-content:space-between;align-items:center;
+      padding:9px 0;border-bottom:1px solid rgba(30,46,68,.4)">
+      <span style="font-size:13px;color:var(--muted2)">{{ label }}</span>
+      <span style="font-family:var(--serif);font-size:22px;color:{{ color }}">{{ val }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

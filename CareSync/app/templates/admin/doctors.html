@@ -1,0 +1,53 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Doctors – Admin{% endblock %}
+{% block topbar_title %}Doctor Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Doctors</h1><p class="page-sub">{{ doctors|length }} doctor(s)</p></div>
+  <a href="{{ url_for('admin.add_doctor') }}" class="btn btn-primary">➕ Add Doctor</a>
+</div>
+<div class="search-bar">
+  <form method="GET" style="display:flex;gap:10px">
+    <input name="q" value="{{ search }}" placeholder="Search name or specialization..." style="max-width:320px">
+    <button class="btn btn-ghost" type="submit">Search</button>
+    {% if search %}<a href="{{ url_for('admin.doctors') }}" class="btn btn-ghost">Clear</a>{% endif %}
+  </form>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Specialization</th><th>Qualification</th><th>Experience</th><th>Schedule</th><th>Fee</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for doc in doctors %}
+        <tr>
+          <td style="color:var(--muted2)">{{ doc.id }}</td>
+          <td>
+            <a href="{{ url_for('admin.doctor_detail', did=doc.id) }}" style="font-weight:600;color:var(--text)">Dr. {{ doc.user.name }}</a><br>
+            <span style="font-size:11px;color:var(--muted2)">{{ doc.user.email }}</span>
+          </td>
+          <td><span class="badge badge-doctor">{{ doc.specialization }}</span></td>
+          <td style="font-size:12px;color:var(--muted2)">{{ doc.qualification or '—' }}</td>
+          <td style="font-size:12px">{{ doc.experience_yrs or '—' }} {% if doc.experience_yrs %}yrs{% endif %}</td>
+          <td style="font-size:11px;color:var(--muted2)">{{ doc.available_days }}<br>{{ doc.start_time }}–{{ doc.end_time }} · {{ doc.slot_duration }}min</td>
+          <td style="font-size:12px">{% if doc.fee %}₹{{ doc.fee }}{% else %}—{% endif %}</td>
+          <td><span style="font-size:12px;font-weight:600;color:{% if doc.user.is_active %}var(--success){% else %}var(--danger){% endif %}">● {{ 'Active' if doc.user.is_active else 'Inactive' }}</span></td>
+          <td>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <a href="{{ url_for('admin.doctor_detail', did=doc.id) }}" class="btn btn-ghost btn-sm">View</a>
+              <a href="{{ url_for('admin.edit_doctor', did=doc.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+              <form method="POST" action="{{ url_for('admin.toggle_doctor', did=doc.id) }}" style="display:inline">
+                <button class="btn btn-sm {% if doc.user.is_active %}btn-danger{% else %}btn-success{% endif %}" type="submit">
+                  {{ 'Deactivate' if doc.user.is_active else 'Activate' }}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" style="text-align:center;padding:48px;color:var(--muted2)">No doctors found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

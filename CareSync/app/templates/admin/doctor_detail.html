@@ -1,0 +1,82 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Doctor Detail – Admin{% endblock %}
+{% block topbar_title %}Doctor Detail{% endblock %}
+{% block content %}
+<div style="margin-bottom:18px"><a href="{{ url_for('admin.doctors') }}" style="color:var(--muted2);font-size:13px">← Back to Doctors</a></div>
+<div class="grid-2" style="margin-bottom:22px;align-items:start">
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+      <div style="width:54px;height:54px;border-radius:50%;
+        background:linear-gradient(135deg,var(--purple),var(--accent));
+        display:flex;align-items:center;justify-content:center;
+        font-family:var(--serif);font-size:22px;color:#fff">{{ doc.user.name[0] }}</div>
+      <div>
+        <div style="font-weight:700;font-size:17px">Dr. {{ doc.user.name }}</div>
+        <div style="color:var(--muted2);font-size:12px">{{ doc.user.email }}</div>
+        <span class="badge badge-doctor">{{ doc.specialization }}</span>
+        {% if not doc.user.is_active %}<span class="badge badge-E" style="margin-left:5px">Inactive</span>{% endif %}
+      </div>
+    </div>
+    {% for label,val in [
+      ('Phone', doc.user.phone or '—'),
+      ('Qualification', doc.qualification or '—'),
+      ('Experience', (doc.experience_yrs|string+' years') if doc.experience_yrs else '—'),
+      ('Consultation Fee', ('₹'+doc.fee|string) if doc.fee else '—'),
+      ('Available Days', doc.available_days),
+      ('Working Hours', doc.start_time+' – '+doc.end_time),
+      ('Slot Duration', doc.slot_duration|string+' minutes'),
+      ('Total Appointments', appointments|length|string)] %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;
+      border-bottom:1px solid rgba(30,46,68,.4);font-size:13px">
+      <span style="color:var(--muted2)">{{ label }}</span>
+      <span style="font-weight:500">{{ val }}</span>
+    </div>
+    {% endfor %}
+    {% if doc.bio %}
+    <div style="margin-top:14px;font-size:13px;color:var(--muted2);line-height:1.6;
+      background:var(--surface2);padding:12px;border-radius:8px">{{ doc.bio }}</div>
+    {% endif %}
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <a href="{{ url_for('admin.edit_doctor', did=doc.id) }}" class="btn btn-primary">✏️ Edit</a>
+      <form method="POST" action="{{ url_for('admin.toggle_doctor', did=doc.id) }}" style="display:inline">
+        <button class="btn {% if doc.user.is_active %}btn-danger{% else %}btn-success{% endif %}" type="submit">
+          {{ '🔒 Deactivate' if doc.user.is_active else '🔓 Activate' }}
+        </button>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Appointment Stats</div>
+    {% set sch=appointments|selectattr('status','eq','Scheduled')|list|length %}
+    {% set com=appointments|selectattr('status','eq','Completed')|list|length %}
+    {% set mis=appointments|selectattr('status','eq','Missed')|list|length %}
+    {% for label,val,color in [('Scheduled',sch,'var(--accent2)'),('Completed',com,'var(--success)'),('Missed',mis,'var(--danger)')] %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid rgba(30,46,68,.4)">
+      <span style="color:var(--muted2);font-size:13px">{{ label }}</span>
+      <span style="font-family:var(--serif);font-size:28px;color:{{ color }}">{{ val }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="card">
+  <div class="card-title">All Appointments</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Patient</th><th>Date & Time</th><th>Reason</th><th>Priority</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td><strong>{{ a.patient.name }}</strong></td>
+          <td>{{ a.datetime.strftime('%b %d, %Y at %I:%M %p') }}</td>
+          <td style="color:var(--muted2);font-size:12px">{{ a.reason or '—' }}</td>
+          <td><span class="badge badge-{{ a.priority[0] }}">{{ a.priority }}</span></td>
+          <td><span class="status-{{ a.status }}">● {{ a.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted2)">No appointments.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

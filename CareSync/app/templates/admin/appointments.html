@@ -1,0 +1,130 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Appointments – Admin{% endblock %}
+{% block topbar_title %}Appointment Management{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div><h1 class="page-title">Appointments</h1><p class="page-sub">{{ appointments|length }} record(s)</p></div>
+</div>
+
+<!-- Book new appointment -->
+<div class="card" style="margin-bottom:20px;border-color:rgba(59,130,246,.25)">
+  <div class="card-title" style="color:var(--accent)">📅 Book New Appointment (Admin)</div>
+  <form method="POST" action="{{ url_for('admin.add_appointment') }}">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 140px 110px 130px auto;gap:12px;align-items:end;flex-wrap:wrap">
+      <div><label>Patient</label>
+        <select name="patient_id" required>
+          <option value="">— Patient —</option>
+          {% for p in patients %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label>Doctor</label>
+        <select name="doctor_id" required>
+          <option value="">— Doctor —</option>
+          {% for d in doctors %}<option value="{{ d.id }}">Dr. {{ d.user.name }} ({{ d.specialization }})</option>{% endfor %}
+        </select>
+      </div>
+      <div><label>Reason</label><input name="reason" placeholder="Reason for visit"></div>
+      <div><label>Date</label><input name="date" type="date" min="{{ today }}" required></div>
+      <div><label>Time</label><input name="time" type="time" value="09:00" required></div>
+      <div><label>Priority</label>
+        <select name="priority">
+          <option value="Normal">Normal</option>
+          <option value="High">High</option>
+          <option value="Emergency">Emergency</option>
+        </select>
+      </div>
+      <div style="padding-bottom:1px"><label>&nbsp;</label>
+        <button class="btn btn-primary" type="submit">✅ Book</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Filters -->
+<div class="search-bar">
+  <form method="GET" style="display:flex;gap:8px;flex-wrap:wrap;width:100%">
+    <input name="q" value="{{ search }}" placeholder="Search patient name..." style="max-width:220px">
+    <select name="status" style="max-width:150px">
+      <option value="">All Statuses</option>
+      {% for s in ['Scheduled','Completed','Missed','Cancelled'] %}
+      <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="priority" style="max-width:150px">
+      <option value="">All Priorities</option>
+      {% for p in ['Emergency','High','Normal'] %}
+      <option value="{{ p }}" {% if priority==p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-ghost" type="submit">Filter</button>
+    <a href="{{ url_for('admin.appointments') }}" class="btn btn-ghost">Reset</a>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Patient</th><th>Doctor</th><th>Date & Time</th>
+          <th>Priority</th><th>Status</th><th>Ack</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td style="color:var(--muted2)">{{ a.id }}</td>
+          <td><strong>{{ a.patient.name }}</strong><br><span style="font-size:11px;color:var(--muted2)">{{ a.patient.phone }}</span></td>
+          <td>Dr. {{ a.doctor.user.name }}<br><span style="font-size:11px;color:var(--muted2)">{{ a.doctor.specialization }}</span></td>
+          <td>{{ a.datetime.strftime('%b %d, %Y') }}<br><span style="font-size:11px;color:var(--muted2)">{{ a.datetime.strftime('%I:%M %p') }}</span></td>
+          <td><span class="badge badge-{{ a.priority[0] }}">{{ a.priority }}</span></td>
+          <td><span class="status-{{ a.status }}">● {{ a.status }}</span></td>
+          <td style="text-align:center;color:{% if a.acknowledged %}var(--success){% else %}var(--muted){% endif %}">
+            {{ '✓' if a.acknowledged else '—' }}
+          </td>
+          <td>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;min-width:280px">
+              <!-- Change status -->
+              <form method="POST" action="{{ url_for('admin.update_status', aid=a.id) }}" style="display:inline">
+                <select name="status" onchange="this.form.submit()" style="padding:4px 7px;font-size:11px;border-radius:6px;width:auto">
+                  {% for s in ['Scheduled','Completed','Missed','Cancelled'] %}
+                  <option value="{{ s }}" {% if a.status==s %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+              <!-- Change priority -->
+              <form method="POST" action="{{ url_for('admin.change_priority', aid=a.id) }}" style="display:inline">
+                <select name="priority" onchange="this.form.submit()" style="padding:4px 7px;font-size:11px;border-radius:6px;width:auto">
+                  {% for p in ['Normal','High','Emergency'] %}
+                  <option value="{{ p }}" {% if a.priority==p %}selected{% endif %}>{{ p }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+              <!-- Reschedule toggle -->
+              <button class="btn btn-ghost btn-sm" onclick="toggleRS({{ a.id }})">🔄 Reschedule</button>
+            </div>
+            <!-- Reschedule form -->
+            <div id="rs-{{ a.id }}" style="display:none;margin-top:8px">
+              <form method="POST" action="{{ url_for('admin.reschedule', aid=a.id) }}"
+                style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <input type="date" name="date" required style="padding:4px 8px;font-size:11px;width:auto">
+                <input type="time" name="time" value="09:00" required style="padding:4px 8px;font-size:11px;width:auto">
+                <button class="btn btn-warn btn-sm" type="submit">Save</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="toggleRS({{ a.id }})">Cancel</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;padding:48px;color:var(--muted2)">No appointments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<script>
+function toggleRS(id){
+  const el=document.getElementById('rs-'+id);
+  el.style.display=el.style.display==='none'?'block':'none';
+}
+</script>
+{% endblock %}

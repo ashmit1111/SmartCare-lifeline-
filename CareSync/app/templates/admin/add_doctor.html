@@ -1,0 +1,54 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Add Doctor – Admin{% endblock %}
+{% block topbar_title %}Add New Doctor{% endblock %}
+{% block content %}
+<div style="max-width:700px">
+  <div style="margin-bottom:18px"><a href="{{ url_for('admin.doctors') }}" style="color:var(--muted2);font-size:13px">← Back to Doctors</a></div>
+  <h1 class="page-title" style="margin-bottom:20px">Add New Doctor</h1>
+  <form method="POST">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Doctor Information</div>
+      <div class="grid-2">
+        <div class="form-group"><label>Full Name *</label><input name="name" required placeholder="Dr. Priya Mehta"></div>
+        <div class="form-group"><label>Phone</label><input name="phone" placeholder="+91 98765 43210"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Email *</label><input name="email" type="email" required placeholder="doctor@hospital.com"></div>
+        <div class="form-group"><label>Specialization *</label><input name="specialization" required placeholder="e.g. Cardiologist"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Qualification</label><input name="qualification" placeholder="e.g. MBBS, MD Cardiology"></div>
+        <div class="form-group"><label>Experience (years)</label><input type="number" name="experience_yrs" placeholder="10" min="0"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Consultation Fee (₹)</label><input type="number" name="fee" placeholder="500" min="0"></div>
+        <div class="form-group"><label>Temporary Password</label><input name="password" value="CareSync@123"></div>
+      </div>
+      <div class="form-group"><label>Bio / About</label><textarea name="bio" placeholder="Brief professional bio..."></textarea></div>
+    </div>
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-title">Availability Schedule</div>
+      <div class="form-group"><label>Available Days</label>
+        <input name="available_days" value="Mon,Tue,Wed,Thu,Fri" placeholder="Mon,Tue,Wed,Thu,Fri">
+        <small style="color:var(--muted2);font-size:11px">Comma separated e.g. Mon,Tue,Wed,Thu,Fri</small>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label>Start Time</label><input name="start_time" type="time" value="09:00"></div>
+        <div class="form-group"><label>End Time</label><input name="end_time" type="time" value="17:00"></div>
+        <div class="form-group"><label>Slot Duration</label>
+          <select name="slot_duration">
+            <option value="15">15 minutes</option>
+            <option value="30" selected>30 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60">60 minutes</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-primary" type="submit">✅ Add Doctor</button>
+      <a href="{{ url_for('admin.doctors') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

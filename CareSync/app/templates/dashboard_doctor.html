@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Doctor Dashboard – CareSync+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Dr. {{ current_user.name }}</h1>
+      <p class="page-sub">{% if doc %}{{ doc.specialization }} · {{ doc.available_days }}{% endif %}</p>
+    </div>
+  </div>
+
+  {% set sched = appointments|selectattr('status','eq','Scheduled')|list %}
+  {% set emerg = appointments|selectattr('priority','eq','Emergency')|selectattr('status','eq','Scheduled')|list %}
+  <div class="grid-3" style="margin-bottom:24px">
+    <div class="stat-card" style="border-color:rgba(59,130,246,.3)">
+      <div class="stat-icon">📅</div>
+      <div class="stat-value" style="color:var(--accent)">{{ sched|length }}</div>
+      <div class="stat-label">Upcoming</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(239,68,68,.3)">
+      <div class="stat-icon">🚨</div>
+      <div class="stat-value" style="color:var(--danger)">{{ emerg|length }}</div>
+      <div class="stat-label">Emergency</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(16,185,129,.3)">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" style="color:var(--success)">
+        {{ appointments|selectattr('status','eq','Completed')|list|length }}
+      </div>
+      <div class="stat-label">Completed</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Patient Appointments</div>
+    {% if appointments %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Patient</th><th>Date & Time</th><th>Reason</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for a in appointments|sort(attribute='datetime') %}
+          <tr>
+            <td>
+              <strong>{{ a.patient.name }}</strong><br>
+              <span style="color:var(--muted2);font-size:11px">{{ a.patient.phone }}</span>
+              {% if a.patient.allergies %}
+              <br><span style="color:var(--danger);font-size:10px">⚠️ {{ a.patient.allergies[:30] }}</span>
+              {% endif %}
+            </td>
+            <td>{{ a.datetime.strftime('%b %d, %Y') }}<br>
+              <span style="color:var(--muted2);font-size:11px">{{ a.datetime.strftime('%I:%M %p') }}</span></td>
+            <td style="color:var(--muted2);font-size:12px;max-width:150px">{{ a.reason or '—' }}</td>
+            <td><span class="badge badge-{{ a.priority[0] }}">{{ a.priority }}</span></td>
+            <td><span class="status-{{ a.status }}">● {{ a.status }}</span></td>
+            <td>
+              {% if a.status == 'Scheduled' %}
+              <!-- Mark complete + notes -->
+              <form method="POST" action="{{ url_for('main.complete_appointment', appt_id=a.id) }}"
+                style="margin-bottom:6px">
+                <input name="notes" placeholder="Doctor notes (optional)" style="margin-bottom:4px">
+                <button class="btn btn-success btn-sm" type="submit">✓ Complete</button>
+              </form>
+              <!-- Prescribe medicine -->
+              <details style="margin-top:4px">
+                <summary style="cursor:pointer;font-size:12px;color:var(--accent2)">💊 Prescribe Medicine</summary>
+                <form method="POST" action="{{ url_for('main.prescribe', appt_id=a.id) }}"
+                  style="margin-top:8px;background:var(--surface2);padding:12px;border-radius:8px">
+                  <div class="grid-2" style="gap:8px;margin-bottom:8px">
+                    <input name="medicine_name" placeholder="Medicine name" required>
+                    <input name="dosage" placeholder="Dosage e.g. 500mg">
+                  </div>
+                  <div class="grid-2" style="gap:8px;margin-bottom:8px">
+                    <input type="datetime-local" name="reminder_time" required>
+                    <select name="frequency">
+                      <option value="daily">Once Daily</option>
+                      <option value="twice_daily">Twice Daily</option>
+                      <option value="thrice_daily">Three Times Daily</option>
+                    </select>
+                  </div>
+                  <input name="notes" placeholder="Instructions e.g. After meals" style="margin-bottom:8px">
+                  <button class="btn btn-primary btn-sm" type="submit">Prescribe</button>
+                </form>
+              </details>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:48px;color:var(--muted2)">
+      <div style="font-size:44px;margin-bottom:10px">🗓️</div>
+      <p>No appointments scheduled yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

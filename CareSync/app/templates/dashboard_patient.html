@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard – CareSync+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Hello, {{ current_user.name.split()[0] }} 👋</h1>
+      <p class="page-sub">Your health schedule at a glance.</p>
+    </div>
+    <a href="{{ url_for('main.book') }}" class="btn btn-primary">+ Book Appointment</a>
+  </div>
+
+  {% for a in alerts %}
+  <div class="alert-banner">
+    <span style="font-size:22px">🚨</span>
+    <div>
+      <span style="color:#fca5a5;font-weight:700">{{ a.priority }} Appointment Unacknowledged — </span>
+      <span style="color:var(--muted2);font-size:13px">
+        Dr. {{ a.doctor.user.name }} on {{ a.datetime.strftime('%b %d at %I:%M %p') }}.
+        Please acknowledge immediately.
+      </span>
+    </div>
+    <form method="POST" action="{{ url_for('main.acknowledge', appt_id=a.id) }}" style="margin-left:auto">
+      <button class="btn btn-danger btn-sm" type="submit">Acknowledge Now</button>
+    </form>
+  </div>
+  {% endfor %}
+
+  <!-- Stats -->
+  {% set sched = appointments|selectattr('status','eq','Scheduled')|list %}
+  {% set comp  = appointments|selectattr('status','eq','Completed')|list %}
+  {% set miss  = appointments|selectattr('status','eq','Missed')|list %}
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card" style="border-color:rgba(59,130,246,.3)">
+      <div class="stat-icon">📅</div>
+      <div class="stat-value" style="color:var(--accent)">{{ sched|length }}</div>
+      <div class="stat-label">Upcoming</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(16,185,129,.3)">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" style="color:var(--success)">{{ comp|length }}</div>
+      <div class="stat-label">Completed</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(239,68,68,.3)">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-value" style="color:var(--danger)">{{ miss|length }}</div>
+      <div class="stat-label">Missed</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(139,92,246,.3)">
+      <div class="stat-icon">💊</div>
+      <div class="stat-value" style="color:var(--purple)">{{ medicines|length }}</div>
+      <div class="stat-label">Active Medicines</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items:start">
+    <!-- Appointments -->
+    <div class="card">
+      <div class="card-title">All Appointments</div>
+      {% if appointments %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Doctor</th><th>Date & Time</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for a in appointments %}
+            <tr>
+              <td>
+                <strong>Dr. {{ a.doctor.user.name }}</strong><br>
+                <span style="color:var(--muted2);font-size:11px">{{ a.doctor.specialization }}</span>
+              </td>
+              <td>{{ a.datetime.strftime('%b %d, %Y') }}<br>
+                <span style="color:var(--muted2);font-size:11px">{{ a.datetime.strftime('%I:%M %p') }}</span></td>
+              <td><span class="badge badge-{{ a.priority[0] }}">{{ a.priority }}</span></td>
+              <td><span class="status-{{ a.status }}">● {{ a.status }}</span>
+                {% if a.acknowledged %}<br><span style="color:var(--success);font-size:11px">✓ Acknowledged</span>{% endif %}
+              </td>
+              <td>
+                {% if a.status == 'Scheduled' %}
+                  {% if not a.acknowledged %}
+                  <form method="POST" action="{{ url_for('main.acknowledge', appt_id=a.id) }}" style="display:inline">
+                    <button class="btn btn-ghost btn-sm" type="submit">Acknowledge</button>
+                  </form>
+                  {% endif %}
+                  <form method="POST" action="{{ url_for('main.cancel', appt_id=a.id) }}" style="display:inline">
+                    <button class="btn btn-danger btn-sm" type="submit"
+                      onclick="return confirm('Cancel this appointment?')">Cancel</button>
+                  </form>
+                {% endif %}
+                {% if a.notes %}
+                <div style="font-size:11px;color:var(--muted2);margin-top:4px">📋 {{ a.notes[:60] }}</div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:40px;color:var(--muted2)">
+        <div style="font-size:44px;margin-bottom:10px">📅</div>
+        <p>No appointments yet. <a href="{{ url_for('main.book') }}">Book one now</a>.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Medicines sidebar -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div class="card-title" style="margin-bottom:0">Active Medicines</div>
+        <a href="{{ url_for('main.medicines') }}" style="font-size:12px;color:var(--accent)">Manage →</a>
+      </div>
+      {% if medicines %}
+        {% for m in medicines %}
+        <div style="padding:10px 0;border-bottom:1px solid rgba(30,46,68,.5)">
+          <div style="font-weight:600;font-size:13.5px">💊 {{ m.medicine_name }}</div>
+          <div style="color:var(--muted2);font-size:12px">{{ m.dosage }} · {{ m.frequency.replace('_',' ').title() }}</div>
+          <div style="font-size:11px;color:var(--accent2);margin-top:2px">
+            🕐 {{ m.reminder_time.strftime('%I:%M %p') }}
+            {% if m.last_sent %} · Last: {{ m.last_sent.strftime('%b %d') }}{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div style="text-align:center;padding:28px;color:var(--muted2)">
+        <div style="font-size:36px;margin-bottom:8px">💊</div>
+        <p style="font-size:13px">No medicines set.</p>
+        <a href="{{ url_for('main.medicines') }}" class="btn btn-ghost btn-sm" style="margin-top:10px;display:inline-block">Add Medicine</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

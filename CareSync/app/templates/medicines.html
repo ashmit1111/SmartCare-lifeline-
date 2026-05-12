@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Medicine Reminders – CareSync+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">💊 Medicine Reminders</h1>
+      <p class="page-sub">Offline alerts fire even without internet via the desktop agent.</p>
+    </div>
+  </div>
+
+  <div style="background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.25);
+    border-radius:12px;padding:14px 20px;margin-bottom:22px;display:flex;gap:12px">
+    <span style="font-size:20px">🖥️</span>
+    <div>
+      <div style="font-weight:600;color:#67e8f9;margin-bottom:3px">Offline Agent Required</div>
+      <div style="font-size:13px;color:var(--muted2)">
+        Keep <code style="background:var(--surface2);padding:1px 6px;border-radius:4px">python offline_agent.py</code>
+        running in a separate console. Reminders fire without internet.
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items:start">
+    <div class="card">
+      <div class="card-title">Add New Reminder</div>
+      <form method="POST">
+        <div class="form-group"><label>Medicine Name *</label>
+          <input name="medicine_name" placeholder="e.g. Metformin, Aspirin" required></div>
+        <div class="form-group"><label>Dosage</label>
+          <input name="dosage" placeholder="e.g. 500mg – 1 tablet"></div>
+        <div class="form-group"><label>First Reminder Date & Time *</label>
+          <input type="datetime-local" name="reminder_time" required></div>
+        <div class="grid-2" style="gap:12px">
+          <div class="form-group"><label>Frequency</label>
+            <select name="frequency">
+              <option value="daily">Once Daily</option>
+              <option value="twice_daily">Twice Daily</option>
+              <option value="thrice_daily">Three Times Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="custom">One-Time</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Duration (days)</label>
+            <input type="number" name="duration_days" value="30" min="1" max="365"></div>
+        </div>
+        <div class="form-group"><label>Notes / Instructions</label>
+          <input name="notes" placeholder="e.g. Take after meals"></div>
+        <button class="btn btn-primary" style="width:100%" type="submit">+ Set Reminder</button>
+      </form>
+    </div>
+
+    <div>
+      {% if meds %}
+        {% for m in meds %}
+        <div class="card" style="margin-bottom:14px;border-color:{% if m.active %}rgba(16,185,129,.25){% else %}var(--border){% endif %}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-weight:600;font-size:15px;margin-bottom:3px">
+                💊 {{ m.medicine_name }}
+                {% if not m.active %}<span style="color:var(--muted2);font-size:11px;font-weight:400"> (paused)</span>{% endif %}
+              </div>
+              <div style="color:var(--muted2);font-size:12px;margin-bottom:5px">{{ m.dosage or 'No dosage' }}</div>
+              <div style="font-size:12.5px">
+                🕐 <strong>{{ m.reminder_time.strftime('%b %d, %Y at %I:%M %p') }}</strong>
+                &nbsp;·&nbsp;<span style="color:var(--accent2)">{{ m.frequency.replace('_',' ').title() }}</span>
+                &nbsp;·&nbsp;<span style="color:var(--muted2)">{{ m.duration_days }} days</span>
+              </div>
+              {% if m.notes %}<div style="color:var(--muted2);font-size:11px;margin-top:3px">📝 {{ m.notes }}</div>{% endif %}
+              {% if m.last_sent %}<div style="color:var(--success);font-size:11px;margin-top:3px">✓ Last: {{ m.last_sent.strftime('%b %d at %I:%M %p') }}</div>{% endif %}
+              {% if m.prescriber %}<div style="color:var(--purple);font-size:11px;margin-top:3px">Prescribed by Dr. {{ m.prescriber.name }}</div>{% endif %}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-left:10px">
+              <form method="POST" action="{{ url_for('main.toggle_medicine', med_id=m.id) }}">
+                <button class="btn btn-ghost btn-sm" type="submit">{{ 'Pause' if m.active else 'Resume' }}</button>
+              </form>
+              <form method="POST" action="{{ url_for('main.delete_medicine', med_id=m.id) }}"
+                onsubmit="return confirm('Delete this reminder?')">
+                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="card" style="text-align:center;padding:48px">
+        <div style="font-size:44px;margin-bottom:10px">💊</div>
+        <p style="color:var(--muted2)">No medicine reminders set yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

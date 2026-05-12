@@ -1,0 +1,79 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Patients – Admin{% endblock %}
+{% block topbar_title %}Patient Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Patients</h1>
+    <p class="page-sub">{{ patients|length }} patient(s) found</p>
+  </div>
+  <a href="{{ url_for('admin.add_patient') }}" class="btn btn-primary">➕ Add Patient</a>
+</div>
+
+<div class="search-bar">
+  <form method="GET" style="display:flex;gap:10px;flex-wrap:wrap;width:100%">
+    <input name="q" value="{{ search }}" placeholder="Search name, email or phone..." style="max-width:300px">
+    <select name="status" style="max-width:150px">
+      <option value="">All Status</option>
+      <option value="active" {% if status=='active' %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if status=='inactive' %}selected{% endif %}>Inactive</option>
+    </select>
+    <button class="btn btn-ghost" type="submit">Search</button>
+    {% if search or status %}<a href="{{ url_for('admin.patients') }}" class="btn btn-ghost">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Blood</th>
+          <th>Allergies</th><th>Emergency Contact</th><th>Status</th><th>Joined</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td style="color:var(--muted2)">{{ p.id }}</td>
+          <td>
+            <a href="{{ url_for('admin.patient_detail', pid=p.id) }}"
+               style="font-weight:600;color:var(--text);text-decoration:none">{{ p.name }}</a>
+            {% if p.age %}<br><span style="color:var(--muted2);font-size:11px">Age {{ p.age }}{% if p.gender %} · {{ p.gender }}{% endif %}</span>{% endif %}
+          </td>
+          <td style="color:var(--muted2);font-size:12px">{{ p.email }}</td>
+          <td style="font-size:12px">{{ p.phone or '—' }}</td>
+          <td style="text-align:center">
+            {% if p.blood_group %}<span class="badge" style="background:rgba(239,68,68,.15);color:#fca5a5">{{ p.blood_group }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--danger)">{{ (p.allergies or '—')[:25] }}</td>
+          <td style="font-size:12px">
+            {% if p.emergency_contact_1_name %}
+            <strong>{{ p.emergency_contact_1_name }}</strong><br>
+            <span style="color:var(--muted2)">{{ p.emergency_contact_1_phone }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <span style="font-size:12px;font-weight:600;color:{% if p.is_active %}var(--success){% else %}var(--danger){% endif %}">
+              ● {{ 'Active' if p.is_active else 'Inactive' }}
+            </span>
+          </td>
+          <td style="font-size:11px;color:var(--muted2)">{{ p.created_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <a href="{{ url_for('admin.patient_detail', pid=p.id) }}" class="btn btn-ghost btn-sm">View</a>
+              <a href="{{ url_for('admin.edit_patient', pid=p.id) }}" class="btn btn-ghost btn-sm">Edit</a>
+              <form method="POST" action="{{ url_for('admin.toggle_patient', pid=p.id) }}" style="display:inline">
+                <button class="btn btn-sm {% if p.is_active %}btn-danger{% else %}btn-success{% endif %}" type="submit">
+                  {{ 'Deactivate' if p.is_active else 'Activate' }}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" style="text-align:center;padding:48px;color:var(--muted2)">No patients found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

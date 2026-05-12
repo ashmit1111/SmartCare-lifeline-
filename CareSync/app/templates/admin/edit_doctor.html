@@ -1,0 +1,44 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Edit Doctor – Admin{% endblock %}
+{% block topbar_title %}Edit Doctor{% endblock %}
+{% block content %}
+<div style="max-width:700px">
+  <div style="margin-bottom:18px"><a href="{{ url_for('admin.doctor_detail', did=doc.id) }}" style="color:var(--muted2);font-size:13px">← Back</a></div>
+  <h1 class="page-title" style="margin-bottom:20px">Edit: Dr. {{ doc.user.name }}</h1>
+  <form method="POST">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Doctor Information</div>
+      <div class="grid-2">
+        <div class="form-group"><label>Full Name</label><input name="name" value="{{ doc.user.name }}" required></div>
+        <div class="form-group"><label>Phone</label><input name="phone" value="{{ doc.user.phone or '' }}"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Specialization</label><input name="specialization" value="{{ doc.specialization }}" required></div>
+        <div class="form-group"><label>Qualification</label><input name="qualification" value="{{ doc.qualification or '' }}"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Experience (years)</label><input type="number" name="experience_yrs" value="{{ doc.experience_yrs or 0 }}"></div>
+        <div class="form-group"><label>Consultation Fee (₹)</label><input type="number" name="fee" value="{{ doc.fee or 0 }}"></div>
+      </div>
+      <div class="form-group"><label>Bio</label><textarea name="bio">{{ doc.bio or '' }}</textarea></div>
+    </div>
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-title">Availability Schedule</div>
+      <div class="form-group"><label>Available Days</label><input name="available_days" value="{{ doc.available_days }}"></div>
+      <div class="grid-3">
+        <div class="form-group"><label>Start Time</label><input name="start_time" type="time" value="{{ doc.start_time }}"></div>
+        <div class="form-group"><label>End Time</label><input name="end_time" type="time" value="{{ doc.end_time }}"></div>
+        <div class="form-group"><label>Slot Duration</label>
+          <select name="slot_duration">
+            {% for d in [15,30,45,60] %}<option value="{{ d }}" {% if doc.slot_duration==d %}selected{% endif %}>{{ d }} minutes</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-primary" type="submit">💾 Save Changes</button>
+      <a href="{{ url_for('admin.doctor_detail', did=doc.id) }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

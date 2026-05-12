@@ -1,0 +1,52 @@
+{% extends 'admin/base_admin.html' %}
+{% block title %}Edit Patient – Admin{% endblock %}
+{% block topbar_title %}Edit Patient{% endblock %}
+{% block content %}
+<div style="max-width:700px">
+  <div style="margin-bottom:18px"><a href="{{ url_for('admin.patient_detail', pid=patient.id) }}" style="color:var(--muted2);font-size:13px">← Back to Patient</a></div>
+  <h1 class="page-title" style="margin-bottom:20px">Edit: {{ patient.name }}</h1>
+  <form method="POST">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Basic Information</div>
+      <div class="grid-2">
+        <div class="form-group"><label>Full Name</label><input name="name" value="{{ patient.name }}" required></div>
+        <div class="form-group"><label>Phone</label><input name="phone" value="{{ patient.phone or '' }}"></div>
+      </div>
+      <div class="grid-3">
+        <div class="form-group"><label>Age</label><input type="number" name="age" value="{{ patient.age or '' }}"></div>
+        <div class="form-group"><label>Gender</label>
+          <select name="gender"><option value="">— Select —</option>
+            {% for g in ['Male','Female','Other'] %}<option value="{{ g }}" {% if patient.gender==g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Blood Group</label>
+          <select name="blood_group"><option value="">— Select —</option>
+            {% for bg in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}<option value="{{ bg }}" {% if patient.blood_group==bg %}selected{% endif %}>{{ bg }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Address</label><textarea name="address" style="min-height:60px">{{ patient.address or '' }}</textarea></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Medical Information</div>
+      <div class="form-group"><label>Medical History</label><textarea name="medical_history">{{ patient.medical_history or '' }}</textarea></div>
+      <div class="form-group"><label>Known Allergies</label><input name="allergies" value="{{ patient.allergies or '' }}"></div>
+    </div>
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-title">Emergency Contacts</div>
+      <div class="grid-2">
+        <div class="form-group"><label>Contact 1 – Name</label><input name="ec1_name" value="{{ patient.emergency_contact_1_name or '' }}"></div>
+        <div class="form-group"><label>Contact 1 – Phone</label><input name="ec1_phone" value="{{ patient.emergency_contact_1_phone or '' }}"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Contact 2 – Name</label><input name="ec2_name" value="{{ patient.emergency_contact_2_name or '' }}"></div>
+        <div class="form-group"><label>Contact 2 – Phone</label><input name="ec2_phone" value="{{ patient.emergency_contact_2_phone or '' }}"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-primary" type="submit">💾 Save Changes</button>
+      <a href="{{ url_for('admin.patient_detail', pid=patient.id) }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
